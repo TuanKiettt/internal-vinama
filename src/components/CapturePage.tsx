@@ -50,7 +50,7 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
       }
       stream.current = acquired;
       setCamera(true);
-    } catch {
+    } catch (e) {
       if (token !== request.current) return;
       setError(true);
     } finally {
@@ -112,7 +112,7 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
       <div className="capture-preview">
         {camera ? <><video ref={video} id="camera-feed" autoPlay playsInline muted onLoadedData={() => setCameraReady(true)} /><div className="face-guide" /></>
           : preview ? <img className="guest-photo" src={preview} alt="Ảnh vừa chụp để xác nhận" />
-          : <div className="capture-empty"><span>Mở camera để chụp chân dung của bạn</span></div>}
+            : <div className="capture-empty"><span>Mở camera để chụp chân dung của bạn</span></div>}
         <span className="preview-label">{camera ? 'CAMERA TRỰC TIẾP' : photo ? 'ẢNH VỪA CHỤP · 3:4' : 'CHÂN DUNG · 3:4'}</span>
       </div>
       <div className="capture-controls">
@@ -120,6 +120,7 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
           {!camera && <button className="secondary" id="open-camera" disabled={busy} onClick={startCamera}>{photo ? 'Chụp lại' : error ? 'Thử mở lại camera' : 'Mở camera'}</button>}
           {camera && <button id="take-photo" className="primary shutter" disabled={!cameraReady || busy} onClick={capture}>{busy ? 'Đang chụp…' : 'Chụp ảnh'}</button>}
         </div>
+        <p className={`capture-status ${error ? 'error' : ''}`} role="status">{status}</p>
       </div>
     </div>
     <div className="flow-action">
