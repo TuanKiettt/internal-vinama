@@ -1,0 +1,205 @@
+.result-main {
+  overflow: auto;
+  isolation: isolate;
+}
+
+.result-main::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 65% 38% at 100% 20%, #b34a2633, transparent 82%),
+    radial-gradient(ellipse 108% 54% at 119% 10%,
+      transparent 46%, #f5ba601c 46.2%, transparent 46.5%,
+      transparent 52%, #f5ba602c 52.2%, transparent 52.5%,
+      transparent 60%, #f5ba601a 60.2%, transparent 60.5%),
+    radial-gradient(ellipse 84% 38% at -13% 85%,
+      transparent 55%, #f5ba6012 55.2%, transparent 55.5%,
+      transparent 65%, #f5ba6021 65.2%, transparent 65.5%,
+      transparent 76%, #f5ba6014 76.2%, transparent 76.5%);
+}
+
+.result-screen {
+  display: grid;
+  align-content: start;
+  --result-gap: clamp(12px, 2vh, 32px);
+
+  gap: var(--result-gap);
+  width: min(100%, 1100px);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: clamp(12px, 2vw, 28px) clamp(12px, 4vw, 48px);
+}
+
+.result-screen .flow-top {
+  justify-content: flex-start;
+}
+
+.result-content {
+  display: grid;
+  gap: var(--result-gap);
+  min-width: 0;
+}
+
+.result-heading {
+  text-align: center;
+  padding-bottom: clamp(4px, 1vh, 18px);
+}
+
+.result-heading h1 {
+  font-size: clamp(28px, 5vw, 100px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.result-heading h1 span {
+  color: var(--gold);
+}
+
+.result-heading p {
+  margin-top: 0.7em;
+  color: var(--muted);
+  font-size: clamp(14px, 2vw, 38px);
+  text-wrap: balance;
+}
+
+.result-media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 30px);
+  width: min(100%, 86dvh);
+  justify-self: center;
+}
+
+.result-media-grid figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.result-media-frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #120c0b;
+  border: 1px solid var(--line);
+  border-radius: clamp(10px, 1.3vw, 24px);
+}
+
+.result-media-frame > :is(video, img) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.result-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 24px);
+}
+
+.result-demo-actions > button {
+  min-height: 44px;
+  padding-inline: clamp(14px, 2.6vw, 42px);
+}
+
+.result-qr {
+  width: min(90vw, 440px);
+  margin: auto;
+  text-align: center;
+}
+
+.result-qr img {
+  width: min(100%, 30vh);
+  height: auto;
+  margin: 14px auto;
+  border-radius: 8px;
+}
+
+@media (min-width: 540px) and (max-aspect-ratio: 3/4) {
+  .result-screen {
+    grid-template-rows: auto auto minmax(min-content, 1fr);
+    width: 100%;
+    padding-inline: 3vw;
+  }
+
+  .result-content {
+    align-self: center;
+  }
+
+  .result-media-grid {
+    width: 100%;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 1400px) and (max-aspect-ratio: 3/4) {
+  .result-screen {
+    --result-gap: var(--kiosk-space);
+
+    padding-block: var(--kiosk-space);
+  }
+
+  .result-media-grid {
+    gap: var(--kiosk-space);
+  }
+
+  .result-demo-actions > button {
+    min-height: var(--kiosk-control);
+    min-width: 18vw;
+  }
+
+  .result-qr {
+    width: min(68vw, 1040px);
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body:has(.result-screen) {
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
+
+  body:has(.result-screen) :is(header, .ambient),
+  .result-main::before,
+  .result-screen > :not(.result-content),
+  .result-content > :not(.result-media-grid),
+  .result-media-grid > figure:first-child {
+    display: none !important;
+  }
+
+  body:has(.result-screen) :is(#root, .result-main, .result-screen, .result-content, .result-media-grid, .result-media-frame) {
+    display: block;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    aspect-ratio: auto;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .result-media-frame img.print-portrait {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 240mm;
+    margin-inline: auto;
+  }
+}

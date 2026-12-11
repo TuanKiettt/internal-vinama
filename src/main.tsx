@@ -4,6 +4,9 @@ import App from './App';
 import './styles/base.css';
 import './styles/react.css';
 import './styles/kiosk.css';
+import './styles/login.css';
+import './styles/result.css';
+import './styles/page-transition.css';
 
 const rootElement = document.getElementById('root');
 

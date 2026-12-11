@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBlobUrl } from '../hooks/useBlobUrl';
 import { FlowTop } from './FlowTop';
 
@@ -8,41 +8,37 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
   const [camera, setCamera] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Mở camera để bắt đầu.');
   const [error, setError] = useState(false);
   const stream = useRef<MediaStream | null>(null);
   const request = useRef(0);
   const video = useRef<HTMLVideoElement>(null);
   const preview = useBlobUrl(photo);
+  const openOnEntry = useRef(!photo);
 
-  function stop() {
+  const stop = useCallback(() => {
     request.current++;
     stream.current?.getTracks().forEach(track => track.stop());
     stream.current = null;
     setCamera(false);
     setCameraReady(false);
-  }
-  useEffect(() => () => {
-    request.current++;
-    stream.current?.getTracks().forEach(track => track.stop());
   }, []);
   useEffect(() => {
     if (camera && stream.current && video.current) {
       video.current.srcObject = stream.current;
+      const token = request.current;
       void video.current.play().catch(() => {
-        setStatus('Không phát được camera. Hãy thử mở lại.');
+        if (token !== request.current) return;
+        stop();
         setError(true);
       });
     }
-  }, [camera]);
+  }, [camera, stop]);
 
-  async function startCamera() {
+  const startCamera = useCallback(async () => {
     stop();
-    onPhoto(null);
     const token = request.current;
     setBusy(true);
     setError(false);
-    setStatus('Đang mở camera. Vui lòng cho phép truy cập.');
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Error('Camera cần HTTPS hoặc localhost.');
       const acquired = await navigator.mediaDevices.getUserMedia({
@@ -54,19 +50,24 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
       }
       stream.current = acquired;
       setCamera(true);
-      setStatus('Đặt khuôn mặt vào khung và nhấn Chụp ảnh.');
-    } catch (e) {
+    } catch {
       if (token !== request.current) return;
-      const name = e instanceof DOMException ? e.name : '';
       setError(true);
-      setStatus(name === 'NotAllowedError' ? 'Hãy cấp quyền camera trong trình duyệt rồi thử lại.'
-        : name === 'NotFoundError' ? 'Không tìm thấy camera. Hãy kiểm tra kết nối camera.'
-        : name === 'NotReadableError' ? 'Camera đang bận. Đóng ứng dụng đang dùng camera rồi thử lại.'
-        : e instanceof Error ? e.message : 'Không mở được camera. Hãy thử lại.');
     } finally {
       if (token === request.current) setBusy(false);
     }
-  }
+  }, [stop]);
+
+  useEffect(() => {
+    // Defer the initial request so Strict Mode can clean up its first setup.
+    const timer = openOnEntry.current ? window.setTimeout(() => void startCamera(), 0) : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      request.current++;
+      stream.current?.getTracks().forEach(track => track.stop());
+      stream.current = null;
+    };
+  }, [startCamera]);
 
   async function capture() {
     const feed = video.current;
@@ -90,14 +91,12 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
       if (token !== request.current) return;
       stop();
       onPhoto(blob);
-      setStatus('Kiểm tra ảnh trước khi xác nhận.');
       setError(false);
       setBusy(false);
     } catch (e) {
       if (token === request.current) {
         setBusy(false);
         setError(true);
-        setStatus(e instanceof Error ? e.message : 'Không chụp được ảnh.');
       }
     }
   }
@@ -121,8 +120,6 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
           {!camera && <button className="secondary" id="open-camera" disabled={busy} onClick={startCamera}>{photo ? 'Chụp lại' : error ? 'Thử mở lại camera' : 'Mở camera'}</button>}
           {camera && <button id="take-photo" className="primary shutter" disabled={!cameraReady || busy} onClick={capture}>{busy ? 'Đang chụp…' : 'Chụp ảnh'}</button>}
         </div>
-        <p className={`capture-status ${error ? 'error' : ''}`} role="status">{status}</p>
-        <div className="capture-privacy">Ảnh chỉ được xử lý trên thiết bị của bạn.</div>
       </div>
     </div>
     <div className="flow-action">

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { seedKioskSession } from './kiosk-session';
 
 async function controlsAboveImage(page: Page, controls: string, image: string) {
   const imageBox = await page.locator(image).boundingBox();
@@ -16,6 +17,7 @@ for (const size of [{ width: 2160, height: 3840 }, { width: 1080, height: 1920 }
   test(`portrait kiosk controls stay above artwork at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedKioskSession(page);
     await page.goto('/');
     await controlsAboveImage(page, '.hero .primary', '.hero-art');
     await page.getByRole('button', { name: /Bắt đầu trải nghiệm/ }).click();
@@ -28,42 +30,57 @@ for (const size of [{ width: 2160, height: 3840 }, { width: 1080, height: 1920 }
     await page.locator('[data-region-tab="nam"]').click();
     await expect(page.locator('[data-region="nam"]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#region-next').click();
-    await controlsAboveImage(page, '#open-camera, #upload-photo, #capture-next', '.capture-preview');
-    await page.locator('#photo-file').setInputFiles('public/assets/bac.png');
-    await expect(page.getByTestId('confirm-crop')).toBeEnabled();
-    await controlsAboveImage(page, '.crop-toolbar button, .crop-actions button', '.crop-workspace');
-    const workspace = await page.locator('.crop-workspace').boundingBox();
-    expect(workspace!.width / workspace!.height).toBeCloseTo(.75, 2);
-    async function imageFillsWorkspace() {
-      const container = await page.locator('.cropper-container').boundingBox();
-      const canvas = await page.locator('.cropper-canvas').boundingBox();
-      expect(canvas!.x).toBeLessThanOrEqual(container!.x + 2);
-      expect(canvas!.y).toBeLessThanOrEqual(container!.y + 2);
-      expect(canvas!.x + canvas!.width).toBeGreaterThanOrEqual(container!.x + container!.width - 2);
-      expect(canvas!.y + canvas!.height).toBeGreaterThanOrEqual(container!.y + container!.height - 2);
-    }
-    await imageFillsWorkspace();
-    await page.getByRole('button', { name: 'Thu nhỏ ảnh' }).click();
-    await imageFillsWorkspace();
-    await page.getByRole('button', { name: 'Xoay 90°' }).click();
-    await imageFillsWorkspace();
-    await page.getByRole('button', { name: 'Đặt lại', exact: true }).click();
-    await imageFillsWorkspace();
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(size.height);
-    await page.screenshot({ path: `test-results/kiosk-crop-${size.width}.png` });
-    await page.getByTestId('confirm-crop').click();
+    await expect(page.locator('#take-photo')).toBeEnabled();
+    await controlsAboveImage(page, '#take-photo, #capture-next', '.capture-preview');
+    await page.locator('#take-photo').click();
     await expect(page.locator('.guest-photo')).toBeVisible();
-    await controlsAboveImage(page, '#open-camera, #upload-photo, #capture-next', '.capture-preview');
+    await controlsAboveImage(page, '#open-camera, #capture-next', '.capture-preview');
     const portrait = await page.locator('.capture-preview').boundingBox();
     expect(portrait!.height).toBeGreaterThan(size.height * .3);
     await page.screenshot({ path: `test-results/kiosk-capture-${size.width}.png` });
     await page.locator('#capture-next').click();
-    await expect(page.getByRole('link', { name: 'Tải video' })).toBeVisible({ timeout: 20000 });
-    await controlsAboveImage(page, '.result-actions a, .result-actions button', '.video-frame');
-    const video = await page.locator('.video-frame').boundingBox();
-    expect(video!.height).toBeGreaterThan(size.height * .3);
-    expect(video!.y + video!.height).toBeLessThan(size.height);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(size.height);
-    await page.screenshot({ path: `test-results/kiosk-result-${size.width}.png` });
+    const resultPortrait = page.getByRole('img', { name: 'Ảnh nữ miền nam' });
+    await expect(resultPortrait).toBeInViewport({ ratio: 1 });
+    const portraitTop = (await resultPortrait.boundingBox())!.y;
+    const title = page.getByRole('heading', { name: 'Dấu ấn miền Nam' });
+    await expect(title).toBeInViewport({ ratio: 1 });
+    const titleBox = (await title.boundingBox())!;
+    const back = (await page.getByRole('button', { name: /Quay lại/ }).boundingBox())!;
+    expect(titleBox.y - back.y - back.height).toBeLessThan(size.height * .05);
+    const media = (await page.locator('.result-media-grid').boundingBox())!;
+    expect(media.width).toBeGreaterThan(size.width * .9);
+    expect(media.y + media.height).toBeGreaterThan(size.height * .7);
+    for (const name of ['Tạo QR', 'In ảnh', 'Chơi lại']) {
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const box = (await button.boundingBox())!;
+      expect(box.y).toBeGreaterThan(titleBox.y + titleBox.height);
+      expect(box.y + box.height).toBeLessThan(portraitTop);
+    }
+    if (size.width === 1080) {
+      await page.screenshot({ path: 'test-results/kiosk-result-demo.png' });
+    }
+  });
+}
+
+for (const size of [{ width: 1080, height: 1920 }, { width: 2160, height: 3840 }, { width: 390, height: 844 }]) {
+  test(`kiosk login fits the viewport at ${size.width} × ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const email = page.getByLabel('Email kiosk');
+    const password = page.getByLabel('Mật khẩu', { exact: true });
+    const submit = page.getByRole('button', { name: 'Đăng nhập InCloud' });
+    for (const control of [email, password, submit]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(size.width >= 900 ? 80 : 44);
+    }
+    await page.getByRole('button', { name: 'Hiện mật khẩu' }).click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Ẩn mật khẩu' }).click();
+    await expect(password).toHaveAttribute('type', 'password');
+    if (size.width === 1080) {
+      await page.screenshot({ path: 'test-results/login-lg.png', scale: 'css' });
+    }
   });
 }

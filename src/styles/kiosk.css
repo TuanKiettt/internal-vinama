@@ -5,10 +5,12 @@
     --kiosk-text: clamp(24px, 2.2vw, 48px);
     --kiosk-control: clamp(80px, 6.5vw, 144px);
   }
-  #root { grid-template-rows: clamp(100px, 8vw, 180px) minmax(0, 1fr) clamp(56px, 4vw, 88px); }
+  #root { grid-template-rows: clamp(100px, 8vw, 180px) minmax(0, 1fr); }
   header, main, footer { max-width: none; }
   header { padding-inline: 5vw; }
   .brand-logo { width: clamp(110px, 9vw, 194px); max-height: 140px; }
+  .brand { gap: clamp(16px, 2vw, 40px); }
+  .brand-logo.brand-logo-adv { height: clamp(54px, 5vw, 108px); }
   .edition { font-size: clamp(16px, 1.2vw, 26px); }
   .header-right { gap: 40px; }
   .help { width: var(--kiosk-control); height: var(--kiosk-control); font-size: 38px; }

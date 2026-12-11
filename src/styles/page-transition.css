@@ -1,0 +1,74 @@
+:root:has(#root > main) {
+  view-transition-name: none;
+}
+
+#root > main {
+  view-transition-name: kiosk-page;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+:root[data-page-direction="forward"] {
+  --page-direction: 1;
+}
+
+:root[data-page-direction="backward"] {
+  --page-direction: -1;
+}
+
+::view-transition-group(kiosk-page) {
+  animation-duration: 620ms;
+}
+
+::view-transition-image-pair(kiosk-page) {
+  isolation: auto;
+}
+
+::view-transition-old(kiosk-page),
+::view-transition-new(kiosk-page) {
+  animation-duration: 620ms;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.22, 0.7, 0.24, 1);
+  mix-blend-mode: normal;
+  transform-origin: center center;
+}
+
+::view-transition-old(kiosk-page) {
+  animation-name: kiosk-page-out;
+  z-index: 1;
+}
+
+::view-transition-new(kiosk-page) {
+  animation-name: kiosk-page-in;
+  z-index: 2;
+}
+
+@keyframes kiosk-page-out {
+  from {
+    opacity: 1;
+    transform: perspective(1250px) translate3d(0, 0, 0) rotateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: perspective(1250px)
+      translate3d(calc(-42% * var(--page-direction, 1)), 0, -180px)
+      rotateY(calc(34deg * var(--page-direction, 1)));
+  }
+}
+
+@keyframes kiosk-page-in {
+  from {
+    opacity: 0;
+    transform: perspective(1250px)
+      translate3d(calc(42% * var(--page-direction, 1)), 0, -180px)
+      rotateY(calc(-34deg * var(--page-direction, 1)));
+  }
+
+  to {
+    opacity: 1;
+    transform: perspective(1250px) translate3d(0, 0, 0) rotateY(0);
+  }
+}

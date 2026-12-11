@@ -1,5 +1,5 @@
 export type Gender = 'Nam' | 'Nữ';
-export type Step = 'welcome' | 'gender' | 'region' | 'capture' | 'loading' | 'result';
+export type Step = 'login' | 'welcome' | 'gender' | 'region' | 'capture' | 'loading' | 'result';
 export type RegionId = 'bac' | 'trung' | 'nam';
 export const regions = [
  { id:'bac',name:'Miền Bắc',title:'Nét duyên Kinh Bắc',detail:'Áo tứ thân · Quan họ · Làng Việt',crop:[152,87,359,448],size:[1083,576] },
