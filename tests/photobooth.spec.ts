@@ -1,12 +1,12 @@
 import {test,expect,type Page} from '@playwright/test';
-import { seedKioskSession } from './kiosk-session';
 async function capturePage(page:Page){await page.emulateMedia({reducedMotion:'reduce'});await page.getByRole('button',{name:/Bắt đầu trải nghiệm/}).click();await page.locator('[data-gender="Nữ"]').click();await page.locator('#gender-next').click();await expect(page.locator('.three-card')).toHaveCount(3);await page.locator('[data-region-tab="nam"]').click();await expect(page.locator('[data-region="nam"]')).toHaveAttribute('aria-pressed','true');await page.locator('#region-next').click();}
 async function fits(page:Page){expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight)).toBe(true);const b=await page.locator('main').boundingBox();expect(b!.y+b!.height).toBeLessThanOrEqual(page.viewportSize()!.height);}
-test('sign in before Welcome and use demo media without calling InWonder', async ({ page }) => {
+test('open the demo without login or calls to InWonder', async ({ page }) => {
   const apiRequests: string[] = [];
-  await page.route('**/auth/device/login', route => route.fulfill({
-    json: { access_token: 'test-token', refresh_token: 'test-refresh', expires_in: 3600 },
-  }));
+  await page.route('**/auth/device/**', route => {
+    apiRequests.push(route.request().url());
+    return route.abort();
+  });
   await page.route('**/inwonder/**', route => {
     apiRequests.push(route.request().url());
     return route.abort();
@@ -15,11 +15,8 @@ test('sign in before Welcome and use demo media without calling InWonder', async
     window.print = () => document.documentElement.setAttribute('data-print-requested', 'true');
   });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Đăng nhập InCloud' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Bắt đầu trải nghiệm/ })).toHaveCount(0);
-  await page.getByLabel('Email kiosk').fill('kiosk@example.test');
-  await page.getByLabel('Mật khẩu').fill('test-password');
-  await page.getByRole('button', { name: 'Đăng nhập InCloud' }).click();
+  await expect(page.getByRole('button', { name: /Bắt đầu trải nghiệm/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đăng nhập InCloud' })).toHaveCount(0);
   await capturePage(page);
   await page.locator('#take-photo').click();
   await expect(page.locator('.guest-photo')).toBeVisible();
@@ -48,12 +45,11 @@ test('sign in before Welcome and use demo media without calling InWonder', async
   await expect(page.getByRole('button', { name: /Bắt đầu trải nghiệm/ })).toBeVisible();
   expect(apiRequests).toEqual([]);
 });
-test('reduced motion, viewport and keyboard carousel',async({page})=>{await seedKioskSession(page);await page.emulateMedia({reducedMotion:'reduce'});for(const size of [{width:1440,height:900},{width:375,height:667},{width:844,height:390}]){await page.setViewportSize(size);await page.goto('/');await fits(page);await page.getByRole('button',{name:/Bắt đầu trải nghiệm/}).click();await page.locator('[data-gender="Nam"]').click();await page.locator('#gender-next').click();await expect(page.locator('.three-card')).toHaveCount(3);await page.locator('[data-region="bac"]').focus();await page.keyboard.press('ArrowRight');await expect(page.locator('[data-region="trung"]')).toHaveAttribute('aria-pressed','true');await fits(page);await page.screenshot({path:`test-results/region-${size.width}.png`});}});
+test('reduced motion, viewport and keyboard carousel',async({page})=>{await page.emulateMedia({reducedMotion:'reduce'});for(const size of [{width:1440,height:900},{width:375,height:667},{width:844,height:390}]){await page.setViewportSize(size);await page.goto('/');await fits(page);await page.getByRole('button',{name:/Bắt đầu trải nghiệm/}).click();await page.locator('[data-gender="Nam"]').click();await page.locator('#gender-next').click();await expect(page.locator('.three-card')).toHaveCount(3);await page.locator('[data-region="bac"]').focus();await page.keyboard.press('ArrowRight');await expect(page.locator('[data-region="trung"]')).toHaveAttribute('aria-pressed','true');await fits(page);await page.screenshot({path:`test-results/region-${size.width}.png`});}});
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 2160, height: 3840 }]) {
   test(`camera captures a 3:4 portrait at ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await seedKioskSession(page);
     await page.goto('/');
     await capturePage(page);
     await page.locator('#take-photo').click();
@@ -67,7 +63,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 2160, height: 3840
 
 test('outgoing and incoming 3D transitions run together at 2160 × 3840', async ({ page }) => {
   await page.setViewportSize({ width: 2160, height: 3840 });
-  await seedKioskSession(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const start = page.getByRole('button', { name: /Bắt đầu trải nghiệm/ });
@@ -90,7 +85,6 @@ test('outgoing and incoming 3D transitions run together at 2160 × 3840', async 
 });
 
 test('a skipped browser snapshot still uses the GSAP entrance', async ({ page }) => {
-  await seedKioskSession(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     const start = document.startViewTransition.bind(document);
@@ -118,7 +112,6 @@ test('a skipped browser snapshot still uses the GSAP entrance', async ({ page })
 });
 
 test('the default URL animates page transitions on a device that prefers reduced motion', async ({ page }) => {
-  await seedKioskSession(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const root = page.locator('html');
@@ -133,7 +126,6 @@ test('the default URL animates page transitions on a device that prefers reduced
 
 test('the male region carousel uses the three demo photos and slides on swipe', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await seedKioskSession(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Bắt đầu trải nghiệm/ }).click();
   await page.locator('[data-gender="Nam"]').click();

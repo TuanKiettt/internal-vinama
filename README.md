@@ -13,14 +13,14 @@ Mở địa chỉ localhost Vite in ra. `npm run build` kiểm tra TypeScript v�
 
 ## Luồng và công nghệ
 
-- Đăng nhập InCloud → Welcome → giới tính → vùng miền → chụp ảnh → xác nhận → kết quả video và ảnh.
+- Chế độ demo mở thẳng Welcome → giới tính → vùng miền → chụp ảnh → xác nhận → kết quả video và ảnh.
 - Three.js CSS3DRenderer dựng carousel với camera phối cảnh, giữ nút HTML truy cập được bằng bàn phím. Vuốt, phím mũi tên, Home/End hoặc nút chọn vùng.
 - Chuyển cảnh kiosk được bật mặc định. Trình duyệt hỗ trợ View Transition API hiển thị hai màn đồng thời, còn GSAP tạo chuyển động cho màn mới khi trình duyệt bỏ qua ảnh chụp chuyển cảnh. Hiệu ứng trang trí bên trong từng màn vẫn tôn trọng cài đặt giảm chuyển động.
 - Camera căn giữa và phản chiếu ảnh theo khung dọc 3:4, rồi xuất JPEG.
 - Camera cần HTTPS hoặc localhost và dừng khi chụp xong hoặc rời màn hình.
 - Mặc định, trang kết quả dùng video và ảnh demo theo vùng miền và giới tính. Ảnh chụp ở bước xác nhận không được tải lên InWonder trong chế độ này. Mã QR demo chứa địa chỉ `about:blank`.
 - Đặt `VITE_ENABLE_AI_GENERATION=true` nếu cần bật lại luồng tạo chân dung InWonder. API hiện chỉ trả ảnh, nên ô video sẽ báo chưa có video.
-- Kiosk dùng đăng nhập thiết bị InCloud. Khi chưa có phiên hợp lệ, ứng dụng yêu cầu nhân viên đăng nhập trước khi mở Welcome. Khi phiên hết hạn trong lúc tạo ảnh, đăng nhập lại sẽ tiếp tục lượt đang xử lý.
+- Khi bật tạo ảnh thật, kiosk dùng đăng nhập thiết bị InCloud. Khi chưa có phiên hợp lệ, ứng dụng yêu cầu nhân viên đăng nhập trước khi mở Welcome. Khi phiên hết hạn trong lúc tạo ảnh, đăng nhập lại sẽ tiếp tục lượt đang xử lý.
 
 ## Cấu hình InWonder
 

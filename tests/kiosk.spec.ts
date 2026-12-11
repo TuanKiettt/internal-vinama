@@ -1,5 +1,4 @@
 import { test, expect, type Page } from '@playwright/test';
-import { seedKioskSession } from './kiosk-session';
 
 async function controlsAboveImage(page: Page, controls: string, image: string) {
   const imageBox = await page.locator(image).boundingBox();
@@ -17,7 +16,6 @@ for (const size of [{ width: 2160, height: 3840 }, { width: 1080, height: 1920 }
   test(`portrait kiosk controls stay above artwork at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await seedKioskSession(page);
     await page.goto('/');
     await controlsAboveImage(page, '.hero .primary', '.hero-art');
     await page.getByRole('button', { name: /Bắt đầu trải nghiệm/ }).click();
@@ -67,7 +65,7 @@ for (const size of [{ width: 1080, height: 1920 }, { width: 2160, height: 3840 }
   test(`kiosk login fits the viewport at ${size.width} × ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('http://127.0.0.1:5174/');
     const email = page.getByLabel('Email kiosk');
     const password = page.getByLabel('Mật khẩu', { exact: true });
     const submit = page.getByRole('button', { name: 'Đăng nhập InCloud' });

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import gsap from 'gsap';
 import Welcome from './components/Welcome';
 import GenderPage from './components/GenderPage';
@@ -6,12 +6,17 @@ import { FlowTop } from './components/FlowTop';
 import { getRegion, type Gender, type RegionId, type Step } from './lib/data';
 import { generatePortrait, login, LoginRequired, restoreSession, type Generation } from './lib/inwonder';
 import { useBlobUrl } from './hooks/useBlobUrl';
-import { useReducedMotion } from './hooks/useReducedMotion';
+import ResultPage from './components/ResultPage';
+import { getDemoResult } from './lib/demo-result';
 const RegionPage = lazy(() => import('./components/RegionPage'));
 const CapturePage = lazy(() => import('./components/CapturePage'));
 
+// The public demo uses local media and skips the InCloud kiosk login.
+const liveGeneration = import.meta.env.VITE_ENABLE_AI_GENERATION === 'true';
+const stepOrder: Step[] = ['login', 'welcome', 'gender', 'region', 'capture', 'loading', 'result'];
+
 export default function App() {
-    const [step, setStep] = useState<Step>('login')
+    const [step, setStep] = useState<Step>(liveGeneration ? 'login' : 'welcome')
     const [gender, setGender] = useState<Gender | null>(null)
     const [region, setRegion] = useState<RegionId>('bac')
     const [photo, setPhoto] = useState<Blob | null>(null)
@@ -19,30 +24,113 @@ export default function App() {
     const [error, setError] = useState('')
     const [attempt, setAttempt] = useState(0);
 
-    const [checkingSession, setCheckingSession] = useState(true);
+    const [checkingSession, setCheckingSession] = useState(liveGeneration);
     const afterLogin = useRef<'welcome' | 'loading'>('welcome');
     const [loggingIn, setLoggingIn] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const generation = useRef<{ photo: Blob; gender: Gender; region: RegionId; job: Generation } | null>(null);
     const loginRequest = useRef<AbortController | null>(null);
 
-    const main = useRef<HTMLElement>(null)
-    const reduced = useReducedMotion()
-    const resultUrl = useBlobUrl(resultImage)
+    const main = useRef<HTMLElement>(null);
+    const previousStep = useRef(step);
+    const pageMotion = useRef<gsap.Context | undefined>(undefined);
+    const activeTransition = useRef<ViewTransition | undefined>(undefined);
+    const commitPage = useRef<(() => void) | undefined>(undefined);
+    const navigation = useRef(0);
+    const resultUrl = useBlobUrl(resultImage);
+    const demo = !liveGeneration && gender ? getDemoResult(region, gender) : null;
+
+    const playEntrance = useCallback((direction: number) => {
+        const surface = main.current;
+        if (!surface) return;
+        pageMotion.current?.revert();
+        pageMotion.current = gsap.context(() => {
+            gsap.fromTo(surface, {
+                xPercent: 10 * direction,
+                rotationY: -18 * direction,
+                z: -64,
+                opacity: 0.2,
+                transformPerspective: 1400,
+                transformOrigin: '50% 42%',
+            }, {
+                xPercent: 0,
+                rotationY: 0,
+                z: 0,
+                opacity: 1,
+                duration: 0.48,
+                ease: 'power3.out',
+                clearProps: 'transform,transformOrigin,opacity',
+            });
+        });
+    }, []);
+
+    const navigate = useCallback((next: Step, update?: () => void) => {
+        if (previousStep.current === next) return;
+
+        const request = ++navigation.current;
+        pageMotion.current?.revert();
+        activeTransition.current?.skipTransition();
+        commitPage.current?.();
+        commitPage.current = undefined;
+
+        if (!document.startViewTransition) {
+            activeTransition.current = undefined;
+            delete document.documentElement.dataset.pageDirection;
+            update?.();
+            setStep(next);
+            return;
+        }
+
+        const root = document.documentElement;
+        const direction = stepOrder.indexOf(next) > stepOrder.indexOf(previousStep.current) ? 1 : -1;
+        root.dataset.pageDirection = direction > 0 ? 'forward' : 'backward';
+        const transition = document.startViewTransition(() => {
+            if (request !== navigation.current) return;
+            return new Promise<void>(resolve => {
+                commitPage.current = resolve;
+                startTransition(() => {
+                    update?.();
+                    setStep(next);
+                });
+            });
+        });
+        activeTransition.current = transition;
+        const clear = () => {
+            if (transition === activeTransition.current) {
+                activeTransition.current = undefined;
+                delete root.dataset.pageDirection;
+            }
+        };
+        void transition.ready.catch(() => {
+            if (request !== navigation.current) return;
+            clear();
+            // A browser can skip the snapshot even when the API is available.
+            if (previousStep.current === next) playEntrance(direction);
+        });
+        void transition.finished.then(clear, clear);
+    }, [playEntrance]);
 
     useLayoutEffect(() => {
-        main.current?.focus({ preventScroll: true });
-        const ctx = gsap.context(() => {
-            if (!reduced)
-                gsap.fromTo(main.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .3, ease: 'power2.out' });
-        });
-        return () => ctx.revert();
-    }, [step, reduced]);
+        const surface = main.current;
+        const from = previousStep.current;
+        previousStep.current = step;
+        if (!surface || from === step) return;
+
+        surface.scrollTop = 0;
+        surface.focus({ preventScroll: true });
+        commitPage.current?.();
+        commitPage.current = undefined;
+        if (activeTransition.current) return;
+
+        const direction = stepOrder.indexOf(step) > stepOrder.indexOf(from) ? 1 : -1;
+        playEntrance(direction);
+        return () => pageMotion.current?.revert();
+    }, [step, playEntrance]);
 
     useEffect(() => {
         const controller = new AbortController();
-        void restoreSession().then(() => {
-            if (!controller.signal.aborted) setStep('welcome');
+        if (liveGeneration) void restoreSession().then(() => {
+            if (!controller.signal.aborted) navigate('welcome');
         }).catch(error => {
             if (!controller.signal.aborted && !(error instanceof LoginRequired)) {
                 setError('Không thể khôi phục phiên InCloud. Vui lòng đăng nhập lại.');
@@ -53,11 +141,12 @@ export default function App() {
         return () => {
             controller.abort();
             loginRequest.current?.abort();
+            pageMotion.current?.revert();
         };
-    }, []);
+    }, [navigate]);
 
     useEffect(() => {
-        if (step !== 'loading' || !photo || !gender)
+        if (!liveGeneration || step !== 'loading' || !photo || !gender)
             return;
         const controller = new AbortController();
         setError('');
@@ -68,23 +157,23 @@ export default function App() {
         void generatePortrait(photo, gender, region, generation.current!.job, controller.signal).then(blob => {
             if (!controller.signal.aborted) {
                 setResultImage(blob);
-                setStep('result');
+                navigate('result');
             }
         }).catch(e => {
             if (!controller.signal.aborted) {
                 if (e instanceof LoginRequired) {
                     afterLogin.current = 'loading';
-                    setStep('login');
+                    navigate('login');
                 }
                 setError(e instanceof Error ? e.message : 'Không tạo được ảnh.');
             }
         });
         return () => controller.abort();
-    }, [step, photo, gender, region, attempt]);
+    }, [step, photo, gender, region, attempt, navigate]);
 
     async function submitLogin(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (checkingSession || loggingIn) return;
+        if (!liveGeneration || checkingSession || loggingIn) return;
         setError('');
         const form = event.currentTarget;
         const fields = new FormData(form);
@@ -94,7 +183,7 @@ export default function App() {
         try {
             await login(String(fields.get('email')), String(fields.get('password')), controller.signal);
             if (!controller.signal.aborted) {
-                setStep(afterLogin.current);
+                navigate(afterLogin.current);
                 afterLogin.current = 'welcome';
             }
         } catch (error) {
@@ -110,12 +199,13 @@ export default function App() {
     }
 
     const reset = () => {
-        generation.current = null;
-        setStep('welcome');
-        setPhoto(null);
-        setResultImage(null);
-        setGender(null);
-        setRegion('bac');
+        navigate('welcome', () => {
+            generation.current = null;
+            setPhoto(null);
+            setResultImage(null);
+            setGender(null);
+            setRegion('bac');
+        });
     };
     return (
 
@@ -124,6 +214,7 @@ export default function App() {
             <header>
                 <div className="brand">
                     <img src="/logo.png" alt="Vạn Xuân Awards" className="brand-logo" />
+                    <img src="/adv_digital_logo.png" alt="ADV Digital" className="brand-logo brand-logo-adv" />
                 </div>
                 <div className="header-right">
                     <span className="edition">
@@ -131,7 +222,7 @@ export default function App() {
                     </span>
                 </div>
             </header>
-            <main ref={main} tabIndex={-1} className={step === 'login' ? 'login-main' : undefined}>
+            <main ref={main} tabIndex={-1} className={step === 'login' ? 'login-main' : step === 'result' ? 'result-main' : undefined}>
                 <Suspense fallback={
                     <div className="grid h-full place-items-center text-gold"
                         role="status">
@@ -170,30 +261,30 @@ export default function App() {
                         </section>
                     )}
                     {step === 'welcome'
-                        && <Welcome onStart={() => setStep('gender')} />}
+                        && <Welcome onStart={() => navigate('gender')} />}
                     {step === 'gender'
                         && <GenderPage
                             value={gender}
                             onChange={setGender}
-                            onNext={() => setStep('region')}
-                            onBack={() => setStep('welcome')} />}
+                            onNext={() => navigate('region')}
+                            onBack={() => navigate('welcome')} />}
                     {step === 'region'
                         && <RegionPage
                             selected={region}
                             gender={gender ?? 'Nữ'}
                             onSelect={setRegion}
-                            onNext={() => setStep('capture')}
-                            onBack={() => setStep('gender')} />}
+                            onNext={() => navigate('capture')}
+                            onBack={() => navigate('gender')} />}
                     {step === 'capture'
                         && <CapturePage photo={photo}
                             onPhoto={p => { setPhoto(p); setResultImage(null); }}
-                            onNext={() => setStep('loading')}
-                            onBack={() => setStep('region')} />}
+                            onNext={() => navigate(liveGeneration ? 'loading' : 'result')}
+                            onBack={() => navigate('region')} />}
                     {step === 'loading'
                         && <section className="flow">
                             <FlowTop
                                 active={4}
-                                onBack={() => setStep('capture')} />
+                                onBack={() => navigate('capture')} />
                             <div className="loading">
                                 <div className="loading-orb">
                                     ✦
@@ -211,42 +302,16 @@ export default function App() {
                             </div>
                         </section>
                     }
-                    {step === 'result'
-                        && <section className="flow">
-                            <FlowTop
-                                active={4}
-                                onBack={() => setStep('capture')} />
-                            <div className="result">
-                                <div className="result-image-frame">
-                                    <img src={resultUrl} alt="Ảnh kỷ niệm Vạn Xuân của bạn" />
-                                </div>
-                                <div className="result-copy">
-                                    <div className="eyebrow">
-                                        Dấu ấn dành riêng cho bạn
-                                    </div>
-                                    <h1>Một khoảnh khắc.<br /><em>Ngàn bản sắc.</em></h1>
-                                    <p className="intro">Mang theo một chút vẻ đẹp {getRegion(region).name.toLowerCase()} từ Vạn Xuân Awards.</p>
-                                    <div className="tags">
-                                        <span>{gender}</span>
-                                        <span>{getRegion(region).name}</span>
-                                    </div>
-                                    <p className="demo-label">ẢNH KỶ NIỆM TẠO BẰNG AI</p>
-                                    <div className="result-actions">
-                                        <a className="primary" href={resultUrl} download={`van-xuan-${region}.${resultImage?.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg"}`}>
-                                            Lưu ảnh kết quả
-                                        </a>
-                                        <button
-                                            className="secondary"
-                                            onClick={reset}
-                                        >
-                                            Trải nghiệm lại
-                                        </button>
-                                    </div>
-                                    <p className="status">Ảnh được tạo bởi InWonder.</p>
-                                </div>
-                            </div>
-                        </section>
-                    }
+                    {step === 'result' && gender && (demo || resultUrl) && (
+                        <ResultPage
+                            region={region}
+                            image={demo?.image ?? resultUrl!}
+                            video={demo?.video}
+                            portraitLabel={`Ảnh ${gender.toLowerCase()} ${getRegion(region).name.toLowerCase()}`}
+                            onBack={() => navigate('capture')}
+                            onReplay={reset}
+                        />
+                    )}
                 </Suspense>
             </main>
         </>
