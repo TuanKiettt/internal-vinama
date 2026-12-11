@@ -1,0 +1,122 @@
+/* Portrait kiosks, including 2160 × 3840 and 1080 × 1920 CSS viewports. */
+@media (min-width: 900px) and (min-height: 1400px) and (max-aspect-ratio: 3/4) {
+  :root {
+    --kiosk-space: clamp(24px, 2.2vw, 48px);
+    --kiosk-text: clamp(24px, 2.2vw, 48px);
+    --kiosk-control: clamp(80px, 6.5vw, 144px);
+  }
+  #root { grid-template-rows: clamp(100px, 8vw, 180px) minmax(0, 1fr) clamp(56px, 4vw, 88px); }
+  header, main, footer { max-width: none; }
+  header { padding-inline: 5vw; }
+  .brand-logo { width: clamp(110px, 9vw, 194px); max-height: 140px; }
+  .edition { font-size: clamp(16px, 1.2vw, 26px); }
+  .header-right { gap: 40px; }
+  .help { width: var(--kiosk-control); height: var(--kiosk-control); font-size: 38px; }
+  button, .primary, .secondary, .crop-toolbar .secondary, .carousel-control, .region-tabs button {
+    min-height: var(--kiosk-control);
+    min-width: var(--kiosk-control);
+    font-size: var(--kiosk-text);
+    padding: 20px 40px;
+  }
+  button:focus-visible, a:focus-visible { outline-width: 4px; outline-offset: 8px; }
+  .eyebrow { font-size: clamp(20px, 1.65vw, 36px); }
+  .hero {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 4vh 5vw 2vh;
+    gap: var(--kiosk-space);
+  }
+  .hero-copy { text-align: center; }
+  .hero-copy .eyebrow { justify-content: center; }
+  .hero h1 { font-size: clamp(72px, 6.7vw, 144px); margin: 28px 0; line-height: 1.15; }
+  .hero h1 br:last-of-type { display: none; }
+  .hero h1 em::after { content: ' '; white-space: pre; }
+  .hero .intro { font-size: var(--kiosk-text); margin-inline: auto; max-width: 50ch; }
+  .hero .primary { margin-top: 32px; min-width: 32vw; }
+  .hero .micro { justify-content: center; font-size: clamp(16px, 1.1vw, 24px); margin-top: 20px; }
+  .journey { justify-content: center; gap: 32px; margin-top: 32px; font-size: clamp(16px, 1.1vw, 24px); }
+  .journey b { width: 40px; height: 40px; font-size: 20px; }
+  .hero-art { --art-max-scale: 3.2; align-self: start; height: min(52vh, 92vw); }
+  
+  .flow { max-width: none; padding: var(--kiosk-space) 5vw; gap: var(--kiosk-space); }
+  .flow-top { min-height: var(--kiosk-control); }
+  .back { padding-inline: 0; font-size: var(--kiosk-text); }
+  .steps { font-size: clamp(20px, 1.6vw, 36px); gap: 32px; }
+  .steps b { width: 48px; height: 48px; font-size: 24px; }
+  .center-heading h1, .result h1 { font-size: clamp(56px, 5.3vw, 116px); margin: 20px 0; }
+  .center-heading p, .flow-action p, .capture-tip, .capture-status, .capture-privacy, .result .intro, .result .status {
+    font-size: var(--kiosk-text); line-height: 1.6;
+  }
+  .flow-action { margin: 0; }
+  .flow-action .primary { min-width: 32vw; }
+  .flow-action p { margin-top: 16px; }
+  .gender-flow { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); align-content: start; }
+  .gender-flow .flow-top { grid-row: 1; }
+  .gender-flow .center-heading { grid-row: 2; }
+  .gender-flow .flow-action { grid-row: 3; }
+  .gender-grid { grid-row: 4; align-self: start; height: min(48vh, 85vw); max-height: none; max-width: none; gap: 3vw; margin: 0 auto; }
+  .gender-card { padding: 40px; }
+  .gender-card .portrait-icon { max-height: none; height: 85%; width: 95%; bottom: 0; }
+  .gender-card .name { font-size: clamp(36px, 3vw, 64px); top: 40px; bottom: auto; left: 40px; }
+  .radio { width: 48px; height: 48px; top: 28px; right: 28px; font-size: 28px; }
+  .gender-flow .flow-action { margin-top: 0; }
+  .carousel-flow { display: grid; grid-template-rows: auto auto auto auto minmax(0, 45vh) auto; align-content: start; }
+  .region-carousel { display: contents; }
+  .carousel-flow .flow-top { grid-row: 1; }
+  .carousel-flow .center-heading { grid-row: 2; }
+  .carousel-navigation { grid-row: 3; grid-column: 1; gap: 24px; }
+  .carousel-flow .flow-action { grid-row: 4; padding: 0; }
+  .region-carousel .three-stage { grid-row: 5; grid-column: 1; width: 100%; height: 100%; }
+  .carousel-caption { grid-row: 6; grid-column: 1; text-align: center; align-self: start; padding-top: 0; }
+  .carousel-caption h2 { font-size: clamp(48px, 4vw, 86px); }
+  .carousel-caption > span, .carousel-caption p { font-size: var(--kiosk-text); }
+  .region-tabs { padding: 6px; border-radius: 80px; gap: 8px; }
+  .region-tabs button { border-radius: 72px; min-width: 10vw; }
+  .capture-flow:not(.is-editing) { display: grid; grid-template-rows: auto auto auto auto minmax(0, 44vh); align-content: start; }
+  .capture-flow > .flow-top { grid-row: 1; }
+  .capture-flow > .center-heading { grid-row: 2; }
+  .capture-layout { display: contents; }
+  .capture-controls { grid-row: 3; text-align: center; width: 100%; max-width: 84vw; justify-self: center; }
+  .capture-heading { display: none; }
+  .capture-tip { margin-bottom: 24px; }
+  .capture-buttons { flex-direction: row; justify-content: center; gap: 24px; }
+  .capture-buttons .secondary { width: auto; flex: 0 1 auto; }
+  .shutter { width: auto; min-width: 32vw; margin-top: 24px; }
+  .capture-privacy { justify-content: center; font-size: clamp(18px, 1.5vw, 32px); margin-top: 12px; }
+  .capture-status { margin-top: 20px; min-height: 1.6em; }
+  .capture-flow > .flow-action { grid-row: 4; }
+  .capture-preview { grid-row: 5; height: 100%; max-height: none; width: auto; max-width: 80%; align-self: start; border-radius: 24px; }
+  .capture-empty span { font-size: var(--kiosk-text); max-width: 22ch; }
+  .capture-empty svg { width: 100px; height: 100px; }
+  .preview-label { font-size: clamp(18px, 1.5vw, 32px); padding: 16px; bottom: 24px; }
+  .photo-editor { display: grid; flex: 1; grid-template-rows: auto auto auto minmax(0, 47vh); align-content: start; gap: var(--kiosk-space); }
+  .crop-toolbar { grid-row: 1; gap: 16px; max-width: 84vw; justify-self: center; }
+  .crop-toolbar .secondary { border-radius: 16px; }
+  .crop-actions { grid-row: 2; gap: 24px; }
+  .photo-editor > p { grid-row: 3; font-size: clamp(20px, 1.65vw, 36px); line-height: 1.6; color: var(--muted); }
+  .crop-workspace { grid-row: 4; height: 100%; width: auto; aspect-ratio: 3 / 4; max-width: 78vw; justify-self: center; align-self: start; border-radius: 20px; }
+  .crop-workspace .cropper-point { width: 16px; height: 16px; }
+  .result { display: grid; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 46vh); align-content: start; max-width: none; gap: var(--kiosk-space); text-align: center; }
+  .result-copy { grid-row: 1; width: 100%; max-width: 84vw; justify-self: center; }
+  .result .eyebrow, .result .tags, .result-actions { justify-content: center; }
+  .result .intro, .result .status { max-width: 55ch; margin-inline: auto; }
+  .result .tags { margin: 24px 0; gap: 20px; }
+  .result .tags span { font-size: clamp(20px, 1.65vw, 36px); padding: 12px 28px; border-color: var(--line); }
+  .result .demo-label { font-size: clamp(18px, 1.4vw, 30px); margin: 20px 0; }
+  .result-actions { gap: 24px; flex-wrap: wrap; }
+  .result-actions .primary, .result-actions .secondary { min-width: 26vw; }
+  .result .status { margin-top: 24px; font-size: clamp(18px, 1.5vw, 32px); }
+  .result .result-image-frame { grid-row: 2; min-height: 0; height: 100%; max-height: none; width: auto; max-width: 78vw; align-self: start; justify-self: center; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .loading { width: 82%; max-width: none; margin: 12vh auto auto; }
+  .loading-orb { width: 15vw; height: 15vw; font-size: 7vw; margin: 0 auto 4vh; }
+  .loading h1 { font-size: clamp(64px, 6vw, 132px); line-height: 1.2; margin: 0 0 3vh; }
+  .loading h1 em { display: block; }
+  .loading p { font-size: var(--kiosk-text); }
+  .loading .progress { height: clamp(12px, 1vw, 22px); width: 100%; margin: 4vh 0 2vh; background: var(--line); border-radius: 20px; }
+  footer { font-size: 22px; }
+  footer > span:nth-child(2) { display: block; font-size: 24px; }
+  footer button { display: none; }
+  dialog { width: min(1200px, 90vw); padding: 64px; margin: 12vh auto auto; }
+  dialog h2 { font-size: 56px; }
+  dialog p { font-size: var(--kiosk-text); }
+}

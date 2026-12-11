@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import Welcome from './components/Welcome';
 import GenderPage from './components/GenderPage';
 import { FlowTop } from './components/FlowTop';
-import { getRegion, type Gender, type Photo, type RegionId, type Step } from './lib/data';
+import { getRegion, type Gender, type RegionId, type Step } from './lib/data';
 import { useBlobUrl } from './hooks/useBlobUrl';
 import { useReducedMotion } from './hooks/useReducedMotion';
 const RegionPage = lazy(() => import('./components/RegionPage'));
@@ -13,16 +13,15 @@ export default function App() {
     const [step, setStep] = useState<Step>('welcome')
     const [gender, setGender] = useState<Gender | null>(null)
     const [region, setRegion] = useState<RegionId>('bac')
-    const [photo, setPhoto] = useState<Photo | null>(null)
-    const [movie, setMovie] = useState<Blob | null>(null)
-    const [progress, setProgress] = useState(0)
+    const [photo, setPhoto] = useState<Blob | null>(null)
+    const [resultImage, setResultImage] = useState<Blob | null>(null)
     const [error, setError] = useState('')
     const [attempt, setAttempt] = useState(0);
 
     const main = useRef<HTMLElement>(null)
     const help = useRef<HTMLDialogElement>(null)
     const reduced = useReducedMotion()
-    const movieUrl = useBlobUrl(movie)
+    const resultUrl = useBlobUrl(resultImage)
 
     useLayoutEffect(() => {
         main.current?.focus({ preventScroll: true });
@@ -37,17 +36,16 @@ export default function App() {
         if (step !== 'loading' || !photo)
             return;
         const controller = new AbortController();
-        setProgress(0);
         setError('');
-        void import('./lib/video').then(({ createPreview }) =>
-            createPreview(photo.cropped, region, controller.signal, setProgress)).then(blob => {
+        void import('./lib/photo').then(({ createPhotoResult }) =>
+            createPhotoResult(photo, region, controller.signal)).then(blob => {
                 if (!controller.signal.aborted) {
-                    setMovie(blob);
+                    setResultImage(blob);
                     setStep('result');
                 }
             }).catch(e => {
                 if (!controller.signal.aborted)
-                    setError(e instanceof Error ? e.message : 'Không tạo được video.');
+                    setError(e instanceof Error ? e.message : 'Không tạo được ảnh.');
             });
         return () => controller.abort();
     }, [step, photo, region, attempt]);
@@ -55,7 +53,7 @@ export default function App() {
     const reset = () => {
         setStep('welcome');
         setPhoto(null);
-        setMovie(null);
+        setResultImage(null);
         setGender(null);
         setRegion('bac');
     };
@@ -103,7 +101,7 @@ export default function App() {
                             onBack={() => setStep('gender')} />}
                     {step === 'capture'
                         && <CapturePage photo={photo}
-                            onPhoto={p => { setPhoto(p); setMovie(null); }}
+                            onPhoto={p => { setPhoto(p); setResultImage(null); }}
                             onNext={() => setStep('loading')}
                             onBack={() => setStep('region')} />}
                     {step === 'loading'
@@ -117,19 +115,8 @@ export default function App() {
                                 </div>
                                 <h1>Đang kết nối <em>những khoảnh khắc.</em>
                                 </h1>
-                                <p>Đang dựng video trải nghiệm trên thiết bị của bạn.</p>
-                                <div className="progress"
-                                    role="progressbar"
-                                    aria-label="Tiến độ dựng video"
-                                    aria-valuenow={progress}
-                                    aria-valuemin={0}
-                                    aria-valuemax={100}>
-                                    <div style={{ width: `${progress}%` }} />
-                                </div>
-                                <p className="tabular-nums"
-                                    role="status">
-                                    {error || `${progress}% · Vui lòng giữ cửa sổ này mở`}
-                                </p>
+                                <p>Đang tạo ảnh kỷ niệm trên thiết bị của bạn.</p>
+                                <p role="status">{error || 'Vui lòng chờ trong giây lát…'}</p>
                                 {error &&
                                     <button className="secondary mt-4"
                                         onClick={() => setAttempt(x => x + 1)}>
@@ -145,10 +132,10 @@ export default function App() {
                                 active={4}
                                 onBack={() => setStep('capture')} />
                             <div className="result">
-                                <div className="video-frame">
-                                    <video src={movieUrl} controls playsInline preload="metadata" aria-label="Video trải nghiệm của bạn" />
+                                <div className="result-image-frame">
+                                    <img src={resultUrl} alt="Ảnh kỷ niệm Vạn Xuân của bạn" />
                                 </div>
-                                <div>
+                                <div className="result-copy">
                                     <div className="eyebrow">
                                         Dấu ấn dành riêng cho bạn
                                     </div>
@@ -158,10 +145,10 @@ export default function App() {
                                         <span>{gender}</span>
                                         <span>{getRegion(region).name}</span>
                                     </div>
-                                    <p className="demo-label">VIDEO TRẢI NGHIỆM · CHƯA GHÉP GƯƠNG MẶT AI</p>
+                                    <p className="demo-label">ẢNH KỶ NIỆM · KHUNG VẠN XUÂN</p>
                                     <div className="result-actions">
-                                        <a className="primary" href={movieUrl} download={`van-xuan-${region}.${movie?.type.includes('mp4') ? 'mp4' : 'webm'}`}>
-                                            Tải video
+                                        <a className="primary" href={resultUrl} download={`van-xuan-${region}.png`}>
+                                            Lưu ảnh kết quả
                                         </a>
                                         <button
                                             className="secondary"
@@ -170,12 +157,12 @@ export default function App() {
                                             Trải nghiệm lại
                                         </button>
                                     </div>
-                                    <p className="status">Ảnh và video được xử lý tại thiết bị, không gửi lên máy chủ.</p>
+                                    <p className="status">Ảnh được xử lý tại thiết bị, không gửi lên máy chủ.</p>
                                 </div>
                             </div>
                         </section>
                     }
-                </Suspense></main><footer><span>VẠN XUÂN Awards</span><span>Ba miền di sản. Một dấu ấn bạn.</span><button onClick={() => help.current?.showModal()}>Thông tin trải nghiệm</button></footer><dialog ref={help}><h2>Trải nghiệm Vạn Xuân</h2><p>Chọn phong cách → vùng miền → chụp hoặc tải ảnh → căn chỉnh khung 3:4 → xem video.</p><p>Bản mẫu hiện dựng video từ ảnh đã crop và tư liệu vùng miền, chưa kết nối dịch vụ AI. Ảnh không được tải lên máy chủ. Camera cần HTTPS hoặc localhost.</p><button className="primary" onClick={() => help.current?.close()}>Đã hiểu</button></dialog>
+                </Suspense></main><footer><span>VẠN XUÂN Awards</span><span>Ba miền di sản. Một dấu ấn bạn.</span><button onClick={() => help.current?.showModal()}>Thông tin trải nghiệm</button></footer><dialog ref={help}><h2>Trải nghiệm Vạn Xuân</h2><p>Chọn phong cách → vùng miền → chụp ảnh → xác nhận → nhận ảnh kỷ niệm.</p><p>Ảnh kết quả giữ nguyên chân dung vừa chụp và thêm khung sự kiện, chưa ghép gương mặt AI. Ảnh không được tải lên máy chủ. Camera cần HTTPS hoặc localhost.</p><button className="primary" onClick={() => help.current?.close()}>Đã hiểu</button></dialog>
         </>
     )
 }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles/base.css';
 import './styles/react.css';
+import './styles/kiosk.css';
 
 const rootElement = document.getElementById('root');
 

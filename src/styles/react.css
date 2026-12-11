@@ -91,11 +91,11 @@ main {
   height: 100%;
   background: var(--gold);
 }
-.result .video-frame {
-  aspect-ratio: 9/16;
+.result .result-image-frame {
+  aspect-ratio: 3/4;
   background: #080a08;
 }
-.video-frame video {
+.result-image-frame img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -282,7 +282,7 @@ button:disabled { opacity: 1; background: var(--line); border-color: var(--line)
 .orbit-note { inset: 28px 0 auto; text-align: center; text-transform: uppercase; color: var(--gold); font-size: 11px; }
 footer > span:nth-child(2) { font-family: var(--sans); font-style: normal; }
 footer button { position: relative; }
-footer button::before { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+footer button::before { content: ''; position: absolute; inset: auto 0 0; height: 44px; }
 .gender-card { background: var(--surface); border-color: var(--line); }
 .gender-card[aria-pressed="true"] { background: oklch(0.29 0.085 24); border-color: var(--gold); box-shadow: none; }
 .gender-card .name { font-weight: 600; }
@@ -295,7 +295,7 @@ footer button::before { content: ''; position: absolute; inset: 50% 0 auto; heig
 .region-tabs button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
 .carousel-caption h2, .capture-heading h2, dialog h2 { font-weight: 600; }
 .capture-preview { background: var(--surface); border-color: var(--line); border-radius: 8px; }
-.capture-preview .guest-photo, .crop-workspace, .result .video-frame { background: var(--bg); }
+.capture-preview .guest-photo, .crop-workspace, .result .result-image-frame { background: var(--bg); }
 .capture-empty { color: var(--muted); }
 .cropper-view-box { outline-color: var(--gold); }
 .cropper-line, .cropper-point { background: var(--gold); }
