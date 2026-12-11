@@ -110,27 +110,25 @@
 }
 
 .result-qr {
-  width: min(90vw, 440px);
-  margin: auto;
-  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: clamp(12px, 1.2vh, 40px) 0 0;
+  color: var(--muted);
+  font-size: clamp(12px, 1.5vw, 30px);
 }
 
 .result-qr img {
-  width: min(100%, 30vh);
+  display: block;
+  width: clamp(86px, min(24vw, 14dvh), 440px);
   height: auto;
-  margin: 14px auto;
   border-radius: 8px;
 }
 
 @media (min-width: 540px) and (max-aspect-ratio: 3/4) {
   .result-screen {
-    grid-template-rows: auto auto minmax(min-content, 1fr);
     width: 100%;
     padding-inline: 3vw;
-  }
-
-  .result-content {
-    align-self: center;
   }
 
   .result-media-grid {
@@ -152,10 +150,6 @@
   .result-demo-actions > button {
     min-height: var(--kiosk-control);
     min-width: 18vw;
-  }
-
-  .result-qr {
-    width: min(68vw, 1040px);
   }
 }
 

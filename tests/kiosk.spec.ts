@@ -42,17 +42,26 @@ for (const size of [{ width: 2160, height: 3840 }, { width: 1080, height: 1920 }
     const portraitTop = (await resultPortrait.boundingBox())!.y;
     const title = page.getByRole('heading', { name: 'Dấu ấn miền Nam' });
     await expect(title).toBeInViewport({ ratio: 1 });
-    const titleBox = (await title.boundingBox())!;
     const back = (await page.getByRole('button', { name: /Quay lại/ }).boundingBox())!;
     expect(titleBox.y - back.y - back.height).toBeLessThan(size.height * .05);
     const media = (await page.locator('.result-media-grid').boundingBox())!;
     expect(media.width).toBeGreaterThan(size.width * .9);
-    expect(media.y + media.height).toBeGreaterThan(size.height * .7);
-    for (const name of ['Tạo QR', 'In ảnh', 'Chơi lại']) {
+    const qr = page.getByRole('img', { name: /Mã QR demo/ });
+    await expect(qr).toBeInViewport({ ratio: 1 });
+    const qrBox = (await qr.boundingBox())!;
+    const intro = page.getByText('Phát video hoặc in ảnh để lưu kỷ niệm.');
+    const introBox = (await intro.boundingBox())!;
+    const introGap = qrBox.y - introBox.y - introBox.height;
+    expect(introGap).toBeGreaterThan(0);
+    expect(introGap).toBeLessThan(size.height * .025);
+    const qrCaption = (await page.getByText('Mã QR demo', { exact: true }).boundingBox())!;
+    for (const name of ['In ảnh', 'Chơi lại']) {
       const button = page.getByRole('button', { name, exact: true });
       await expect(button).toBeInViewport({ ratio: 1 });
       const box = (await button.boundingBox())!;
-      expect(box.y).toBeGreaterThan(titleBox.y + titleBox.height);
+      const qrToButtonGap = box.y - qrCaption.y - qrCaption.height;
+      expect(qrToButtonGap).toBeGreaterThanOrEqual(0);
+      expect(qrToButtonGap).toBeLessThan(size.height * .025);
       expect(box.y + box.height).toBeLessThan(portraitTop);
     }
     if (size.width === 1080) {

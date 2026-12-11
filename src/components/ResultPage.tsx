@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { getRegion, type RegionId } from '../lib/data';
 import { FlowTop } from './FlowTop';
 
@@ -12,7 +12,6 @@ type ResultPageProps = {
 };
 
 export default function ResultPage({ region, image, video, portraitLabel, onBack, onReplay }: ResultPageProps) {
-  const qr = useRef<HTMLDialogElement>(null);
   const [imageLoaded, setImageLoaded] = useState(false);
 
   return (
@@ -21,10 +20,13 @@ export default function ResultPage({ region, image, video, portraitLabel, onBack
       <div className="result-heading">
         <h1 id="result-title">Dấu ấn <span>{getRegion(region).name.replace(/^Miền /, 'miền ')}</span></h1>
         <p>{video ? 'Phát video hoặc in ảnh để lưu kỷ niệm.' : 'In ảnh để lưu kỷ niệm.'}</p>
+        <figure className="result-qr">
+          <img src="/assets/demo/qr-placeholder.png" width="512" height="512" alt="Mã QR demo dẫn đến trang trống" />
+          <figcaption>Mã QR demo</figcaption>
+        </figure>
       </div>
       <div className="result-content">
         <div className="result-demo-actions">
-          <button className="primary" onClick={() => qr.current?.showModal()}>Tạo QR</button>
           <button className="secondary" disabled={!imageLoaded} onClick={() => window.print()}>In ảnh</button>
           <button className="secondary" onClick={onReplay}>Chơi lại</button>
         </div>
@@ -45,14 +47,6 @@ export default function ResultPage({ region, image, video, portraitLabel, onBack
           </figure>
         </div>
       </div>
-      <dialog ref={qr} className="result-qr" aria-labelledby="qr-title">
-        <h2 id="qr-title">Mã QR demo</h2>
-        <img src="/assets/demo/qr-placeholder.png" width="512" height="512" alt="Mã QR dẫn đến trang trống" />
-        <p>Chưa có liên kết tải ảnh và video.</p>
-        <form method="dialog">
-          <button className="primary">Đóng</button>
-        </form>
-      </dialog>
     </section>
   );
 }

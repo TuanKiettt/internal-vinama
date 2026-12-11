@@ -29,16 +29,15 @@ test('open the demo without login or calls to InWonder', async ({ page }) => {
   await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.readyState)).toBeGreaterThan(0);
   expect((await video.boundingBox())!.x).toBeLessThan((await portrait.boundingBox())!.x);
   await fits(page);
-  await page.getByRole('button', { name: 'Tạo QR' }).click();
-  const qr = page.getByRole('dialog', { name: 'Mã QR demo' });
-  await expect(qr.getByRole('img')).toBeVisible();
-  await qr.getByRole('button', { name: 'Đóng' }).click();
-  await expect(qr).toBeHidden();
+  const qr = page.getByRole('img', { name: /Mã QR demo/ });
+  await expect(qr).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tạo QR' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'In ảnh' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-print-requested', 'true');
   await page.emulateMedia({ media: 'print' });
   await expect(video).toBeHidden();
+  await expect(qr).toBeHidden();
   await expect(portrait).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
   await page.getByRole('button', { name: 'Chơi lại' }).click();
