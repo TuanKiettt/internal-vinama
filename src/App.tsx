@@ -12,7 +12,7 @@ const RegionPage = lazy(() => import('./components/RegionPage'));
 const CapturePage = lazy(() => import('./components/CapturePage'));
 
 // The public demo uses local media and skips the InCloud kiosk login.
-const liveGeneration = import.meta.env.VITE_ENABLE_AI_GENERATION === 'true';
+const liveGeneration = import.meta.env.VITE_ENABLE_AI_GENERATION !== 'false';
 const stepOrder: Step[] = ['login', 'welcome', 'gender', 'region', 'capture', 'loading', 'result'];
 
 export default function App() {
@@ -307,6 +307,7 @@ export default function App() {
                             region={region}
                             image={demo?.image ?? resultUrl!}
                             video={demo?.video}
+                            isDemo={!!demo}
                             portraitLabel={`Ảnh ${gender.toLowerCase()} ${getRegion(region).name.toLowerCase()}`}
                             onBack={() => navigate('capture')}
                             onReplay={reset}

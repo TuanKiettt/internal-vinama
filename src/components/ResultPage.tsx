@@ -6,12 +6,13 @@ type ResultPageProps = {
   region: RegionId;
   image: string;
   video?: string;
+  isDemo: boolean;
   portraitLabel: string;
   onBack: () => void;
   onReplay: () => void;
 };
 
-export default function ResultPage({ region, image, video, portraitLabel, onBack, onReplay }: ResultPageProps) {
+export default function ResultPage({ region, image, video, isDemo, portraitLabel, onBack, onReplay }: ResultPageProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
 
   return (
@@ -20,10 +21,10 @@ export default function ResultPage({ region, image, video, portraitLabel, onBack
       <div className="result-heading">
         <h1 id="result-title">Dấu ấn <span>{getRegion(region).name.replace(/^Miền /, 'miền ')}</span></h1>
         <p>{video ? 'Phát video hoặc in ảnh để lưu kỷ niệm.' : 'In ảnh để lưu kỷ niệm.'}</p>
-        <figure className="result-qr">
+        {isDemo && <figure className="result-qr">
           <img src="/assets/demo/qr-placeholder.png" width="512" height="512" alt="Mã QR demo dẫn đến trang trống" />
           <figcaption>Mã QR demo</figcaption>
-        </figure>
+        </figure>}
       </div>
       <div className="result-content">
         <div className="result-demo-actions">

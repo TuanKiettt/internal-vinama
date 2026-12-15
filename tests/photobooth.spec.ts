@@ -166,3 +166,46 @@ test('the male region carousel uses the three demo photos and slides on swipe', 
   await page.locator('#gender-next').click();
   await expect(page.locator('.three-card > svg')).toHaveCount(3);
 });
+
+test('Vinama login, upload and AI result use the live API contract', async ({ page }) => {
+  const origin = 'http://127.0.0.1:5174';
+  await page.route('**/auth/device/login', async route => {
+    expect(route.request().postDataJSON()).toMatchObject({ kiosk_domain: 'vinama.inwonder.vn' });
+    await route.fulfill({ json: { access_token: 'test-token', refresh_token: 'test-refresh', expires_in: 3600 } });
+  });
+  await page.route('**/inwonder/create_upload_url', async route => {
+    expect(route.request().headers().authorization).toBe('Bearer test-token');
+    await route.fulfill({ json: { upload_url: origin + '/test-upload', url: origin + '/test-source.jpg' } });
+  });
+  await page.route('**/test-upload', async route => {
+    expect(route.request().method()).toBe('PUT');
+    expect(route.request().headers()['content-type']).toBe('image/jpeg');
+    expect(route.request().postDataBuffer()!.length).toBeGreaterThan(0);
+    await route.fulfill({ status: 200 });
+  });
+  await page.route('**/inwonder/create_service', async route => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      service: 'hub',
+      data: {
+        BrandName: 'vinama', SourceImageUrl: origin + '/test-source.jpg',
+        Selection: { gender: 'female', people: 1 },
+        Params: { app: 'vinama-kiosk', Region: 'Nam', Prompt: expect.stringMatching(/Dan Nguyet/i) },
+      },
+    });
+    await route.fulfill({ json: { id: 'vinama-test-job' } });
+  });
+  await page.route('**/inwonder/read_service?id=vinama-test-job', route =>
+    route.fulfill({ json: { status: 'done', response: { data: origin + '/assets/demo/nam-nu.png' } } }));
+
+  await page.goto(origin);
+  await page.getByLabel('Email kiosk').fill('kiosk@example.test');
+  await page.getByLabel('Mật khẩu').fill('test-password');
+  await page.getByRole('button', { name: 'Đăng nhập InCloud' }).click();
+  await capturePage(page);
+  await page.locator('#take-photo').click();
+  await page.locator('#capture-next').click();
+  const result = page.getByRole('img', { name: 'Ảnh nữ miền nam' });
+  await expect(result).toHaveAttribute('src', /^blob:/);
+  await expect(page.getByRole('button', { name: 'In ảnh' })).toBeEnabled();
+  await expect(page.getByRole('img', { name: /Mã QR demo/ })).toHaveCount(0);
+});

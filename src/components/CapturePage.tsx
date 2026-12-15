@@ -89,6 +89,7 @@ export default function CapturePage({ photo, onPhoto, onNext, onBack }: {
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
         value => value ? resolve(value) : reject(Error('Không chụp được ảnh. Hãy thử lại.')), 'image/jpeg', .95));
       if (token !== request.current) return;
+      console.log('Captured photo:', { type: blob.type, size: blob.size });
       stop();
       onPhoto(blob);
       setError(false);

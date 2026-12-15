@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   const proxy = {
     '/inwonder': {
-      target: env.INWONDER_PROXY_TARGET || 'https://phumyhung.inwonder.vn',
+      target: env.INWONDER_PROXY_TARGET || 'https://vinama.inwonder.vn',
       changeOrigin: true,
     },
   };

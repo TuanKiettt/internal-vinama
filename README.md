@@ -13,18 +13,18 @@ Mở địa chỉ localhost Vite in ra. `npm run build` kiểm tra TypeScript v�
 
 ## Luồng và công nghệ
 
-- Chế độ demo mở thẳng Welcome → giới tính → vùng miền → chụp ảnh → xác nhận → kết quả video và ảnh.
+- Đăng nhập InCloud → Welcome → giới tính → vùng miền → chụp ảnh → xác nhận → kết quả video và ảnh.
 - Three.js CSS3DRenderer dựng carousel với camera phối cảnh, giữ nút HTML truy cập được bằng bàn phím. Vuốt, phím mũi tên, Home/End hoặc nút chọn vùng.
 - Chuyển cảnh kiosk được bật mặc định. Trình duyệt hỗ trợ View Transition API hiển thị hai màn đồng thời, còn GSAP tạo chuyển động cho màn mới khi trình duyệt bỏ qua ảnh chụp chuyển cảnh. Hiệu ứng trang trí bên trong từng màn vẫn tôn trọng cài đặt giảm chuyển động.
 - Camera căn giữa và phản chiếu ảnh theo khung dọc 3:4, rồi xuất JPEG.
 - Camera cần HTTPS hoặc localhost và dừng khi chụp xong hoặc rời màn hình.
-- Mặc định, trang kết quả dùng video và ảnh demo theo vùng miền và giới tính. Ảnh chụp ở bước xác nhận không được tải lên InWonder trong chế độ này. Mã QR demo chứa địa chỉ `about:blank`.
-- Đặt `VITE_ENABLE_AI_GENERATION=true` nếu cần bật lại luồng tạo chân dung InWonder. API hiện chỉ trả ảnh, nên ô video sẽ báo chưa có video.
+- Đặt `VITE_ENABLE_AI_GENERATION=false` để mở thẳng Welcome và dùng video, ảnh demo theo vùng miền và giới tính. Ảnh chụp ở bước xác nhận không được tải lên InWonder trong chế độ này. Mã QR demo chứa địa chỉ `about:blank`.
+- Mặc định, ứng dụng gọi InWonder để tạo chân dung AI. API hiện chỉ trả ảnh, nên ô video sẽ báo chưa có video.
 - Khi bật tạo ảnh thật, kiosk dùng đăng nhập thiết bị InCloud. Khi chưa có phiên hợp lệ, ứng dụng yêu cầu nhân viên đăng nhập trước khi mở Welcome. Khi phiên hết hạn trong lúc tạo ảnh, đăng nhập lại sẽ tiếp tục lượt đang xử lý.
 
 ## Cấu hình InWonder
 
-Sao chép `.env.example` thành `.env.local` và điền khóa Supabase **anon công khai**. `VITE_KIOSK_DOMAIN` phải khớp domain đã cấp quyền cho tài khoản thiết bị. Cấu hình mặc định dùng workflow Phú Mỹ Hưng từ dự án tham chiếu. Với brand được cấp riêng, đặt `VITE_INWONDER_BRAND` và `VITE_INWONDER_APP` theo cấu hình quản trị. Mật khẩu chỉ nhập vào form đăng nhập.
+Sao chép `.env.example` thành `.env.local` và điền khóa Supabase **anon công khai**. `VITE_KIOSK_DOMAIN` phải khớp domain đã cấp quyền cho tài khoản thiết bị. Cấu hình mặc định dùng workflow Vinama. Với brand được cấp riêng, đặt `VITE_INWONDER_BRAND` và `VITE_INWONDER_APP` theo cấu hình quản trị. Mật khẩu chỉ nhập vào form đăng nhập.
 
 Vite chuyển tiếp `/inwonder` khi chạy dev và preview. Khi triển khai `dist`, cấu hình reverse proxy cùng đường dẫn tới backend hoặc đặt `VITE_API_URL1` trước khi build nếu backend đã cho phép CORS từ origin của kiosk. Storage trả ảnh kết quả cũng cần cho phép origin của kiosk đọc ảnh để tải về.
 

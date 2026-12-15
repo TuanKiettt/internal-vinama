@@ -1,11 +1,14 @@
 import type { Gender, RegionId } from './data';
 import prompts from './prompts.json';
 
+const apiRegions = { bac: 'Bac', trung: 'Trung', nam: 'Nam' } satisfies Record<RegionId, string>;
+
 const authUrl = (import.meta.env.VITE_INCLOUD_AUTH_URL || 'https://app.incloud.vn').replace(/\/+$/, '');
 const apiUrl = (import.meta.env.VITE_API_URL1 || '').replace(/\/+$/, '');
 const apiKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-const sessionKey = 'van-xuan-incloud-session';
+const kioskDomain = import.meta.env.VITE_KIOSK_DOMAIN || location.hostname;
+const sessionKey = `van-xuan-incloud-session:${kioskDomain}`;
 type Session = { access_token: string; refresh_token: string; expiresAt: number };
 type TokenResponse = Omit<Session, 'expiresAt'> & { expires_in: number };
 
@@ -55,7 +58,7 @@ export async function login(email: string, password: string, signal: AbortSignal
   await authenticate('login', {
     email,
     password,
-    kiosk_domain: import.meta.env.VITE_KIOSK_DOMAIN || location.hostname,
+    kiosk_domain: kioskDomain,
   }, signal);
 }
 
@@ -163,20 +166,28 @@ export type Generation = {
 export async function generatePortrait(
   photo: Blob, gender: Gender, region: RegionId, generation: Generation, signal: AbortSignal,
 ): Promise<Blob> {
+  console.log('Generate portrait:', {
+    photoType: photo.type,
+    photoSize: photo.size,
+    jobId: generation.id,
+    uncertain: generation.uncertain,
+  });
   if (generation.uncertain) {
     throw new Error('Chưa xác định được trạng thái yêu cầu trước. Hãy nhờ quản trị viên kiểm tra trước khi tạo lượt mới.');
   }
   if (!generation.id) {
     const source = await upload(photo, signal);
     signal.throwIfAborted();
+    console.log('SourceImageUrl:', source);
     const data = {
       StyleName: 'custom',
       SourceImageUrl: source,
       Selection: { gender: gender === 'Nam' ? 'male' : 'female', people: 1 },
-      BrandName: import.meta.env.VITE_INWONDER_BRAND || 'phumyhung',
+      BrandName: import.meta.env.VITE_INWONDER_BRAND || 'vinama',
       Params: {
-        app: import.meta.env.VITE_INWONDER_APP || 'phumyhung-kiosk',
+        app: import.meta.env.VITE_INWONDER_APP || 'vinama-kiosk',
         Template: String(Math.floor(Math.random() * 2) + 1),
+        Region: apiRegions[region],
         Prompt: prompts[region][gender],
       },
     };
